@@ -1,0 +1,17 @@
+{
+    "name": "Glow",
+    "decoIds": [
+        1152,
+        2043,
+        2119,
+        610
+    ],
+    "density": 5,
+    "radius": 45,
+    "minScale": 0.4,
+    "maxScale": 1.2,
+    "randomFlipX": false,
+    "symmetric": true,
+    "zOffset": 8,
+    "zLayer": 2
+}

@@ -1,0 +1,17 @@
+{
+    "name": "Hell",
+    "decoIds": [
+        934,
+        906,
+        956,
+        1746
+    ],
+    "density": 6,
+    "radius": 50,
+    "minScale": 0.6,
+    "maxScale": 1.4,
+    "randomFlipX": false,
+    "symmetric": false,
+    "zOffset": 1,
+    "zLayer": 0
+}

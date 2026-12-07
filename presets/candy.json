@@ -1,0 +1,17 @@
+{
+    "name": "Candy",
+    "decoIds": [
+        144,
+        459,
+        462,
+        1768
+    ],
+    "density": 4,
+    "radius": 60,
+    "minScale": 0.5,
+    "maxScale": 1.5,
+    "randomFlipX": true,
+    "symmetric": false,
+    "zOffset": 5,
+    "zLayer": 1
+}

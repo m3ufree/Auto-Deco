@@ -1,0 +1,17 @@
+{
+    "name": "Technical",
+    "decoIds": [
+        467,
+        468,
+        471,
+        142
+    ],
+    "density": 3,
+    "radius": 40,
+    "minScale": 0.7,
+    "maxScale": 1.3,
+    "randomFlipX": false,
+    "symmetric": true,
+    "zOffset": 2,
+    "zLayer": 0
+}

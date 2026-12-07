@@ -1,0 +1,59 @@
+name: Build .geode
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest, platform: Linux }
+          - { os: windows-latest, platform: Win64 }
+          - { os: macos-latest, platform: macOS }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Geode CLI and SDK 6.0.0
+        run: |
+          geode_install_url="https://raw.githubusercontent.com/geode-sdk/cli/main/install.sh"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            # Windows uses PowerShell installer
+            powershell -Command "irm https://raw.githubusercontent.com/geode-sdk/cli/main/install.ps1 | iex"
+          else
+            curl -LsSf "$geode_install_url" | sh
+          fi
+          export PATH="$HOME/.local/bin:$PATH"
+          geode sdk install v6.0.0
+        shell: bash
+
+      - name: Build
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          geode build
+
+      - name: Upload .geode artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Auto-Deco-${{ matrix.platform }}
+          path: build/*.geode
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.geode
