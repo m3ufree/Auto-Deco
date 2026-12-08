@@ -9,6 +9,9 @@ on:
 permissions:
   contents: write
 
+env:
+  GEODE_SDK_VERSION: v6.0.0
+
 jobs:
   build:
     strategy:
@@ -17,36 +20,61 @@ jobs:
           - { os: ubuntu-latest, platform: Linux, args: '' }
           - { os: windows-latest, platform: Win64, args: '' }
           - { os: macos-latest, platform: macOS, args: '' }
-          # Android cross-compilation: Geode CLI builds android32/android64
-          # with the Android NDK present on the runner.
-          - { os: ubuntu-latest, platform: Android32, args: '-p android32' }
-          - { os: ubuntu-latest, platform: Android64, args: '-p android64' }
+          - { os: ubuntu-latest, platform: Android32, args: '-p android32', android: true }
+          - { os: ubuntu-latest, platform: Android64, args: '-p android64', android: true }
+      fail-fast: false   # одна упавшая джоба больше не отменяет остальные
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Android NDK (Android jobs only)
-        if: runner.os == 'Linux' && matrix.platform != 'Linux'
-        run: |
-          # fast via cmdlines: use the preinstalled sdkmanager
-          sdkmanager --install "ndk;27.0.12077973" > /dev/null
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.0.12077973" >> $GITHUB_ENV
-
-      - name: Install Geode CLI and SDK 6.0.0
+      # Linux: официальные бинарники CLI из релизов geode-sdk/cli
+      - name: Install Geode CLI (Linux)
+        if: runner.os == 'Linux'
         shell: bash
         run: |
-          if [ "$RUNNER_OS" = "Windows" ]; then
-            powershell -Command "irm https://raw.githubusercontent.com/geode-sdk/cli/main/install.ps1 | iex"
-            echo "$HOME/.local/bin" >> $GITHUB_PATH
-          else
-            curl -LsSf https://raw.githubusercontent.com/geode-sdk/cli/main/install.sh | sh
-            echo "$HOME/.local/bin" >> $GITHUB_PATH
-          fi
-          geode sdk install v6.0.0
+          cd /tmp
+          curl -fL -o cli.zip https://github.com/geode-sdk/cli/releases/download/v4.0.2/geode-cli-v4.0.2-linux.zip
+          unzip -o cli.zip
+          mkdir -p "$HOME/.local/bin"
+          mv geode "$HOME/.local/bin/geode"
+          chmod +x "$HOME/.local/bin/geode"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      # macOS: официальный brew tap
+      - name: Install Geode CLI (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          brew install geode-sdk/geode/geode-cli
+          echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
+
+      # Windows: официальный winget-пакет
+      - name: Install Geode CLI (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          winget install --id GeodeSDK.GeodeCLI -e --accept-source-agreements --accept-package-agreements
+          Add-Content $env:GITHUB_PATH "$env:LOCALAPPDATA\Microsoft\WinGet\Links"
+
+      # Android NDK для кросс-компиляции
+      - name: Install Android NDK
+        if: matrix.android
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install "ndk;27.0.12077973"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+
+      - name: Install Geode SDK
+        shell: bash
+        run: |
+          geode sdk install $GEODE_SDK_VERSION || geode sdk install
+          geode sdk info || true
 
       - name: Build
         shell: bash
         run: |
+          geode --version
           geode build ${{ matrix.args }}
 
       - name: Upload .geode artifact
